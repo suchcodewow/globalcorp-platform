@@ -31,7 +31,7 @@ pipeline:
             steps:
               - step:
                   type: Run
-                  name: Lint, render and validate charts
+                  name: Lint render and validate charts
                   identifier: validate
                   spec:
                     shell: Bash

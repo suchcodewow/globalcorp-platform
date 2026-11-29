@@ -21,7 +21,7 @@ git:
 
 schemas:
   - name: finance
-    repo: https://github.com/suchcodewow/globalcorp-finance.git
+    repo: https://git.harness.io/8mh-FIIHQUapLuB6K0Cd-w/globalcorp/default/globalcorp-finance.git
     ref: main
     changelog: db/changelog/changelog.yaml
     url: jdbc:mysql://globalcorp-mysql:3306/finance
@@ -29,14 +29,14 @@ schemas:
     passwordSecret: { name: globalcorp-finance-db, key: password }
     mysqlDriver: true      # the liquibase image bundles PostgreSQL's driver, not MySQL's
   - name: insurance
-    repo: https://github.com/suchcodewow/globalcorp-insurance.git
+    repo: https://git.harness.io/8mh-FIIHQUapLuB6K0Cd-w/globalcorp/default/globalcorp-insurance.git
     ref: main
     changelog: db/changelog/changelog.yaml
     url: jdbc:postgresql://globalcorp-postgres:5432/insurance
     user: insurance
     passwordSecret: { name: globalcorp-insurance-db, key: password }
   - name: retail
-    repo: https://github.com/suchcodewow/globalcorp-retail.git
+    repo: https://git.harness.io/8mh-FIIHQUapLuB6K0Cd-w/globalcorp/default/globalcorp-retail.git
     ref: main
     changelog: db/changelog/changelog.yaml
     url: jdbc:postgresql://globalcorp-postgres:5432/retail

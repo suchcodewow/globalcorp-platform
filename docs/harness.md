@@ -49,5 +49,8 @@ on one database: pick one tool per database, or start from an empty database.
 
 ## Images
 
-Deployments pull `ghcr.io/suchcodewow/globalcorp-<service>`, which the service CI pipelines push.
+Deployments pull `pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images/globalcorp-<service>` from the
+project's Harness Artifact Registry, which the service CI pipelines push to. The registry is private,
+so clusters need a `docker-registry` pull secret (`scripts/deploy.sh` creates `globalcorp-har` from
+`HAR_USERNAME` / `HAR_TOKEN`). In Harness CD, use a Harness Artifact Registry artifact source instead.
 `scripts/deploy.sh` takes `IMAGE_TAG` (default `latest`).

@@ -12,7 +12,6 @@ pipeline:
   properties:
     ci:
       codebase:
-        connectorRef: org.github_suchcodewow
         repoName: globalcorp-platform
         build: <+input>
   stages:

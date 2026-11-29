@@ -5,8 +5,10 @@
 #   MODE=memory scripts/deploy.sh   # services only, in-memory storage (~0.65Gi)
 #
 # Service charts come from the sibling repos (../globalcorp-*) when present, otherwise from a
-# shallow clone. Images default to ghcr.io/suchcodewow/<service>:${IMAGE_TAG:-latest}, which the
-# Harness CI pipelines publish.
+# shallow clone of the Harness Code repo. Images come from the project's Harness Artifact Registry
+# (pkg.harness.io/.../globalcorp-images/<service>:${IMAGE_TAG:-latest}), which the CI pipelines publish.
+# The registry is private: set HAR_USERNAME (your Harness email) and HAR_TOKEN (a Harness PAT) and the
+# script creates the "globalcorp-har" pull secret.
 set -euo pipefail
 
 MODE="${MODE:-db}"
@@ -15,6 +17,8 @@ IMAGE_TAG="${IMAGE_TAG:-latest}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${GLOBALCORP_SRC:-$(dirname "$ROOT")}"
 CACHE="${TMPDIR:-/tmp}/globalcorp-charts"
+CODE_BASE="https://git.harness.io/8mh-FIIHQUapLuB6K0Cd-w/globalcorp/default"
+PULL_SECRET=globalcorp-har
 
 case "$MODE" in memory|db) ;; *) echo "MODE must be memory or db" >&2; exit 2 ;; esac
 for tool in kubectl helm git; do
@@ -27,13 +31,21 @@ chart_dir() { # chart_dir <service>  -> path to <repo>/chart/<service>
     echo "$SRC/$repo/chart/$1"
   else
     mkdir -p "$CACHE"
-    [[ -d "$CACHE/$repo" ]] || git clone -q --depth 1 "https://github.com/suchcodewow/$repo.git" "$CACHE/$repo"
+    [[ -d "$CACHE/$repo" ]] || git clone -q --depth 1 "$CODE_BASE/$repo.git" "$CACHE/$repo"
     echo "$CACHE/$repo/chart/$1"
   fi
 }
 
 echo "==> Namespace"
 kubectl apply -k "$ROOT/namespace"
+
+if [[ -n "${HAR_USERNAME:-}" && -n "${HAR_TOKEN:-}" ]]; then
+  echo "==> Image pull secret ($PULL_SECRET)"
+  kubectl -n "$NAMESPACE" create secret docker-registry "$PULL_SECRET" --docker-server=pkg.harness.io \
+    --docker-username="$HAR_USERNAME" --docker-password="$HAR_TOKEN" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+fi
+PULL_ARGS=()
+kubectl -n "$NAMESPACE" get secret "$PULL_SECRET" >/dev/null 2>&1 && PULL_ARGS=(--set "imagePullSecrets[0].name=$PULL_SECRET")
 
 if [[ "$MODE" == db ]]; then
   echo "==> Secrets"
@@ -50,12 +62,12 @@ fi
 echo "==> Services ($MODE storage)"
 for svc in finance insurance retail; do
   helm upgrade --install "globalcorp-$svc" "$(chart_dir "$svc")" -n "$NAMESPACE" \
-    --set storage.mode="$MODE" --set image.tag="$IMAGE_TAG" --wait --timeout 5m
+    --set storage.mode="$MODE" --set image.tag="$IMAGE_TAG" "${PULL_ARGS[@]}" --wait --timeout 5m
 done
 
 echo "==> UI"
 helm upgrade --install globalcorp-heritage "$(chart_dir heritage)" -n "$NAMESPACE" \
-  --set image.tag="$IMAGE_TAG" \
+  --set image.tag="$IMAGE_TAG" "${PULL_ARGS[@]}" \
   --set services.finance.mode=http --set services.insurance.mode=http --set services.retail.mode=http \
   --wait --timeout 5m
 

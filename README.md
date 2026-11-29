@@ -29,7 +29,9 @@ The services are also on ports 8081 (finance), 8082 (insurance) and 8083 (retail
 
 ## Deploy to Kubernetes (without Harness)
 
-Needs `kubectl`, `helm` and `git`, and a cluster that can pull from ghcr.io.
+Needs `kubectl`, `helm` and `git`. Images come from the project's private Harness Artifact Registry, so
+export `HAR_USERNAME` (your Harness email) and `HAR_TOKEN` (a Harness PAT) to have `deploy.sh` create the
+`globalcorp-har` pull secret.
 
 ```bash
 scripts/deploy.sh                 # db mode: namespace, secrets, databases, schemas, services, UI

@@ -1,0 +1,39 @@
+# Harness CI pipeline for globalcorp-platform: lint and render every chart, then validate the
+# manifests against the Kubernetes schemas (scripts/validate.sh). Replace the REPLACE_ME values.
+pipeline:
+  name: globalcorp-platform-ci
+  identifier: globalcorp_platform_ci
+  orgIdentifier: REPLACE_ME_ORG
+  projectIdentifier: REPLACE_ME_PROJECT
+  tags:
+    app: globalcorp
+    component: platform
+  properties:
+    ci:
+      codebase:
+        connectorRef: REPLACE_ME_GIT_CONNECTOR
+        repoName: globalcorp-platform
+        build: <+input>
+  stages:
+    - stage:
+        name: Validate
+        identifier: validate
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: Lint, render and validate charts
+                  identifier: validate
+                  spec:
+                    shell: Bash
+                    # Runs on the build VM (no image): the script runs helm and kubeconform in Docker.
+                    command: scripts/validate.sh

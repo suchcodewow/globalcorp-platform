@@ -1,0 +1,6 @@
+apiVersion: v2
+name: globalcorp-postgres
+description: Shared PostgreSQL 17 for Globalcorp (one database and login per service)
+type: application
+version: 0.1.0
+appVersion: "17"

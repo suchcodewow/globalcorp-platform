@@ -1,0 +1,42 @@
+# MySQL for globalcorp-finance. The database and login are created on first start; the schema
+# comes from the finance Liquibase changelog (Harness Database DevOps, or the globalcorp-schemas chart).
+
+image:
+  repository: mysql
+  tag: "8.4"
+  pullPolicy: IfNotPresent
+
+database: finance
+user: finance
+# Same Secret the finance chart reads.
+passwordSecret:
+  name: globalcorp-finance-db
+  key: password
+rootPasswordSecret:
+  name: globalcorp-mysql-root
+  key: password
+
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClass: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    memory: 768Mi
+
+# Small-namespace tuning: a 128M buffer pool, and no performance_schema or X Protocol
+# (together they save a few hundred MiB).
+config:
+  innodbBufferPoolSize: 128M
+  maxConnections: 60
+
+service:
+  port: 3306
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

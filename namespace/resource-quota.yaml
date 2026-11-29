@@ -1,0 +1,16 @@
+# Sized for the whole estate in db mode (requests ~1.3Gi, limits ~2.5Gi) plus one Liquibase job
+# and a rolling update's surge pod. See README "Namespace budget".
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: globalcorp
+  namespace: globalcorp
+spec:
+  hard:
+    requests.cpu: "1500m"
+    requests.memory: 2560Mi
+    limits.memory: 4Gi
+    pods: "20"
+    persistentvolumeclaims: "4"
+    requests.storage: 10Gi
+    services.loadbalancers: "1"

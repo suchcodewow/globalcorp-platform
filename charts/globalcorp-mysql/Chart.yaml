@@ -1,0 +1,6 @@
+apiVersion: v2
+name: globalcorp-mysql
+description: MySQL 8.4 LTS for globalcorp-finance
+type: application
+version: 0.1.0
+appVersion: "8.4"

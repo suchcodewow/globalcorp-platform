@@ -1,0 +1,18 @@
+# Rendered manifests and scratch output from scripts/validate.sh
+build/
+*.tgz
+
+### Globalcorp: local secrets, logs, editors (same block in every Globalcorp repo) ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+docker-compose.override.yml
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.swp

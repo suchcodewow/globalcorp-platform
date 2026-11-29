@@ -1,0 +1,16 @@
+# Defaults for any container that doesn't set its own resources (the quota requires them).
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: globalcorp-defaults
+  namespace: globalcorp
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 25m
+        memory: 64Mi
+      default:
+        memory: 128Mi
+      max:
+        memory: 1Gi

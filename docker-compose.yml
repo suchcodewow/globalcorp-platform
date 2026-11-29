@@ -1,0 +1,143 @@
+# The whole Globalcorp estate on one machine, built from the sibling repos (../globalcorp-*).
+# Same shape as the Kubernetes deployment: one PostgreSQL (insurance + retail), one MySQL
+# (finance), Liquibase applying each service's changelog from its repo root, then the services
+# and the UI with real HTTP backends.
+#
+#   docker compose up --build -d      -> http://localhost:8080 (log in with any username)
+#   docker compose down -v            (remove everything, including data)
+#
+# Local-only passwords. Never reuse them anywhere real.
+x-pg-login: &pg-login
+  PGHOST: globalcorp-postgres
+
+services:
+  globalcorp-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: admin-local
+      GLOBALCORP_DATABASES: insurance retail
+      INSURANCE_PASSWORD: insurance-local
+      RETAIL_PASSWORD: retail-local
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=60"]
+    volumes:
+      - ./charts/globalcorp-postgres/files/10-globalcorp-databases.sh:/docker-entrypoint-initdb.d/10-globalcorp-databases.sh:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 40
+
+  globalcorp-mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: finance
+      MYSQL_USER: finance
+      MYSQL_PASSWORD: finance-local
+      MYSQL_ROOT_PASSWORD: root-local
+    command: ["--innodb-buffer-pool-size=128M", "--max-connections=60", "--performance-schema=OFF", "--mysqlx=OFF", "--skip-name-resolve"]
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ufinance", "-pfinance-local"]
+      interval: 3s
+      retries: 40
+
+  # Liquibase runs from each repo root with db/changelog/changelog.yaml, exactly like the
+  # globalcorp-schemas chart, so changeset file names match between the two.
+  schema-finance:
+    image: liquibase/liquibase:4.33
+    depends_on:
+      globalcorp-mysql: { condition: service_healthy }
+    working_dir: /work/repo
+    volumes:
+      - ../globalcorp-finance:/work/repo:ro
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/changelog.yaml
+      LIQUIBASE_COMMAND_URL: jdbc:mysql://globalcorp-mysql:3306/finance
+      LIQUIBASE_COMMAND_USERNAME: finance
+      LIQUIBASE_COMMAND_PASSWORD: finance-local
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["(ls /liquibase/lib | grep -q mysql || lpm add mysql --global) && liquibase update"]
+
+  schema-insurance:
+    image: liquibase/liquibase:4.33
+    depends_on:
+      globalcorp-postgres: { condition: service_healthy }
+    working_dir: /work/repo
+    volumes:
+      - ../globalcorp-insurance:/work/repo:ro
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/changelog.yaml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://globalcorp-postgres:5432/insurance
+      LIQUIBASE_COMMAND_USERNAME: insurance
+      LIQUIBASE_COMMAND_PASSWORD: insurance-local
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["liquibase update"]
+
+  schema-retail:
+    image: liquibase/liquibase:4.33
+    depends_on:
+      globalcorp-postgres: { condition: service_healthy }
+    working_dir: /work/repo
+    volumes:
+      - ../globalcorp-retail:/work/repo:ro
+    environment:
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/changelog.yaml
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://globalcorp-postgres:5432/retail
+      LIQUIBASE_COMMAND_USERNAME: retail
+      LIQUIBASE_COMMAND_PASSWORD: retail-local
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["liquibase update"]
+
+  globalcorp-finance:
+    build: ../globalcorp-finance
+    depends_on:
+      schema-finance: { condition: service_completed_successfully }
+    environment:
+      STORAGE_MODE: db
+      MYSQL_HOST: globalcorp-mysql
+      MYSQL_DATABASE: finance
+      MYSQL_USER: finance
+      MYSQL_PASSWORD: finance-local
+    ports: ["8081:8080"]
+
+  globalcorp-insurance:
+    build: ../globalcorp-insurance
+    depends_on:
+      schema-insurance: { condition: service_completed_successfully }
+    environment:
+      <<: *pg-login
+      STORAGE_MODE: db
+      PGDATABASE: insurance
+      PGUSER: insurance
+      PGPASSWORD: insurance-local
+    ports: ["8082:8080"]
+
+  globalcorp-retail:
+    build: ../globalcorp-retail
+    depends_on:
+      schema-retail: { condition: service_completed_successfully }
+    environment:
+      <<: *pg-login
+      STORAGE_MODE: db
+      PGDATABASE: retail
+      PGUSER: retail
+      PGPASSWORD: retail-local
+    ports: ["8083:8080"]
+
+  globalcorp-heritage:
+    build: ../globalcorp-heritage
+    depends_on:
+      - globalcorp-finance
+      - globalcorp-insurance
+      - globalcorp-retail
+    environment:
+      FINANCE_MODE: http
+      INSURANCE_MODE: http
+      RETAIL_MODE: http
+      # URLs default to http://globalcorp-<service>:8080, which are these service names.
+    ports: ["8080:8080"]
+
+volumes:
+  postgres:
+  mysql:

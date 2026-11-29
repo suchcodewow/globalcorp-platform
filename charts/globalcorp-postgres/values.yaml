@@ -1,0 +1,45 @@
+# Shared PostgreSQL for globalcorp-insurance and globalcorp-retail. Each service gets its own
+# database and login. Schemas are NOT created here: they come from each service's Liquibase
+# changelog (Harness Database DevOps, or the globalcorp-schemas chart).
+
+image:
+  repository: postgres
+  tag: 17-alpine
+  pullPolicy: IfNotPresent
+
+# Superuser password: Secret globalcorp-postgres-admin, key "password" (scripts/create-secrets.sh).
+adminPasswordSecret:
+  name: globalcorp-postgres-admin
+  key: password
+
+# Created on first start (empty data volume). Each login's password comes from the same Secret
+# the service's own chart reads, so the two always match.
+databases:
+  - name: insurance
+    passwordSecret: { name: globalcorp-insurance-db, key: password }
+  - name: retail
+    passwordSecret: { name: globalcorp-retail-db, key: password }
+
+persistence:
+  enabled: true        # false = emptyDir (data lost when the pod restarts; fine for throwaway demos)
+  size: 1Gi
+  storageClass: ""     # "" = cluster default
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+# Small-namespace tuning.
+config:
+  shared_buffers: 64MB
+  max_connections: "60"
+
+service:
+  port: 5432
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

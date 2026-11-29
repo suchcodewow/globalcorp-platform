@@ -1,0 +1,44 @@
+# Liquibase "update" for every Globalcorp database, as Helm post-install/post-upgrade hook Jobs.
+#
+# This is the no-Harness path (scripts/deploy.sh). With Harness Database DevOps, the pipeline
+# applies the same changelogs instead and this chart isn't installed.
+#
+# Each Job clones the service repo at `ref` and runs Liquibase from the repo root with
+# --changelog-file=db/changelog/changelog.yaml, so changeset file names are repo-relative.
+
+liquibase:
+  image: liquibase/liquibase:4.33
+  javaOpts: "-Xmx192m"
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 384Mi }
+
+git:
+  image: alpine/git:v2.54.1
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+schemas:
+  - name: finance
+    repo: https://github.com/suchcodewow/globalcorp-finance.git
+    ref: main
+    changelog: db/changelog/changelog.yaml
+    url: jdbc:mysql://globalcorp-mysql:3306/finance
+    user: finance
+    passwordSecret: { name: globalcorp-finance-db, key: password }
+    mysqlDriver: true      # the liquibase image bundles PostgreSQL's driver, not MySQL's
+  - name: insurance
+    repo: https://github.com/suchcodewow/globalcorp-insurance.git
+    ref: main
+    changelog: db/changelog/changelog.yaml
+    url: jdbc:postgresql://globalcorp-postgres:5432/insurance
+    user: insurance
+    passwordSecret: { name: globalcorp-insurance-db, key: password }
+  - name: retail
+    repo: https://github.com/suchcodewow/globalcorp-retail.git
+    ref: main
+    changelog: db/changelog/changelog.yaml
+    url: jdbc:postgresql://globalcorp-postgres:5432/retail
+    user: retail
+    passwordSecret: { name: globalcorp-retail-db, key: password }

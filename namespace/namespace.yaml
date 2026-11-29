@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: globalcorp
+  labels:
+    app.kubernetes.io/part-of: globalcorp
+    # Every Globalcorp pod (apps, databases, schema jobs) meets the "restricted" Pod Security Standard.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted

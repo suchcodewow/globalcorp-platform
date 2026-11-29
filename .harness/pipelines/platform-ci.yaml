@@ -1,17 +1,18 @@
 # Harness CI pipeline for globalcorp-platform: lint and render every chart, then validate the
-# manifests against the Kubernetes schemas (scripts/validate.sh). Replace the REPLACE_ME values.
+# manifests against the Kubernetes schemas (scripts/validate.sh).
+# Lives in Harness at org "globalcorp", project "default" (account HarnessEvents).
 pipeline:
   name: globalcorp-platform-ci
   identifier: globalcorp_platform_ci
-  orgIdentifier: REPLACE_ME_ORG
-  projectIdentifier: REPLACE_ME_PROJECT
+  orgIdentifier: globalcorp
+  projectIdentifier: default
   tags:
     app: globalcorp
     component: platform
   properties:
     ci:
       codebase:
-        connectorRef: REPLACE_ME_GIT_CONNECTOR
+        connectorRef: org.github_suchcodewow
         repoName: globalcorp-platform
         build: <+input>
   stages:

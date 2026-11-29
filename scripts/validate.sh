@@ -9,7 +9,13 @@ KUBECONFORM_IMAGE="${KUBECONFORM_IMAGE:-ghcr.io/yannh/kubeconform:v0.8.0}"
 OUT="$ROOT/build/rendered"
 rm -rf "$OUT" && mkdir -p "$OUT"
 
-helm() { docker run --rm -v "$SRC:$SRC" -w "$ROOT" "$HELM_IMAGE" "$@"; }
+# Mount this repo plus any sibling service charts (in CI the repo is /harness and has no siblings).
+MOUNTS=(-v "$ROOT:$ROOT")
+for svc in heritage finance insurance retail; do
+  d="$SRC/globalcorp-$svc/chart/$svc"
+  [[ "$SRC" != "/" && -d "$d" ]] && MOUNTS+=(-v "$d:$d:ro")
+done
+helm() { docker run --rm "${MOUNTS[@]}" -w "$ROOT" "$HELM_IMAGE" "$@"; }
 
 render() { # render <name> <chart dir> [helm args...]
   local name="$1" dir="$2"; shift 2
@@ -23,11 +29,11 @@ render globalcorp-postgres-ephemeral "$ROOT/charts/globalcorp-postgres" --set pe
 render globalcorp-mysql "$ROOT/charts/globalcorp-mysql"
 render globalcorp-schemas "$ROOT/charts/globalcorp-schemas"
 for svc in finance insurance retail; do
-  if [[ -d "$SRC/globalcorp-$svc/chart/$svc" ]]; then
+  if [[ "$SRC" != "/" && -d "$SRC/globalcorp-$svc/chart/$svc" ]]; then
     render "globalcorp-$svc" "$SRC/globalcorp-$svc/chart/$svc" --set storage.mode=db
   fi
 done
-if [[ -d "$SRC/globalcorp-heritage/chart/heritage" ]]; then
+if [[ "$SRC" != "/" && -d "$SRC/globalcorp-heritage/chart/heritage" ]]; then
   render globalcorp-heritage "$SRC/globalcorp-heritage/chart/heritage" --set services.retail.mode=http
 fi
 cp "$ROOT"/namespace/*.yaml "$OUT/"

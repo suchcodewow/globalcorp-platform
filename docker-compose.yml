@@ -7,11 +7,13 @@
 #   docker compose down -v            (remove everything, including data)
 #
 # Local-only passwords. Never reuse them anywhere real.
+# Memory limits match the Helm charts, so JVM and .NET runtimes size themselves the same way here.
 x-pg-login: &pg-login
   PGHOST: globalcorp-postgres
 
 services:
   globalcorp-postgres:
+    mem_limit: 512m   # same as the Kubernetes limit
     image: postgres:17-alpine
     environment:
       POSTGRES_PASSWORD: admin-local
@@ -28,6 +30,7 @@ services:
       retries: 40
 
   globalcorp-mysql:
+    mem_limit: 768m   # same as the Kubernetes limit
     image: mysql:8.4
     environment:
       MYSQL_DATABASE: finance
@@ -90,6 +93,7 @@ services:
     command: ["liquibase update"]
 
   globalcorp-finance:
+    mem_limit: 256m   # same as the Kubernetes limit
     build: ../globalcorp-finance
     depends_on:
       schema-finance: { condition: service_completed_successfully }
@@ -102,6 +106,7 @@ services:
     ports: ["8081:8080"]
 
   globalcorp-insurance:
+    mem_limit: 192m   # same as the Kubernetes limit
     build: ../globalcorp-insurance
     depends_on:
       schema-insurance: { condition: service_completed_successfully }
@@ -114,6 +119,7 @@ services:
     ports: ["8082:8080"]
 
   globalcorp-retail:
+    mem_limit: 320m   # same as the Kubernetes limit
     build: ../globalcorp-retail
     depends_on:
       schema-retail: { condition: service_completed_successfully }
@@ -126,6 +132,7 @@ services:
     ports: ["8083:8080"]
 
   globalcorp-heritage:
+    mem_limit: 512m   # same as the Kubernetes limit
     build: ../globalcorp-heritage
     depends_on:
       - globalcorp-finance

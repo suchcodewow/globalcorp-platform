@@ -1,0 +1,73 @@
+# Run the whole estate from the images CI pushed to Harness Artifact Registry, instead of building
+# from the sibling repos. Needs only this repo: the database changelogs are cloned from Harness Code.
+#
+#   docker login pkg.harness.io -u <your Harness email>      # password: a Harness PAT
+#   docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d
+#
+# GLOBALCORP_TAG picks the image tag (default latest; CI also tags by run number and commit).
+# The CI images are linux/amd64; on Apple silicon they run under emulation (slower to start).
+
+x-registry-image: &registry
+  build: !reset null
+  platform: linux/amd64
+  pull_policy: always
+
+services:
+  # Clones the three repos that own a database schema into a shared volume for the schema jobs.
+  changelogs:
+    image: alpine/git:v2.54.1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        rm -rf /work/* &&
+        for r in finance insurance retail; do
+        git clone -q --depth 1 --branch "$${GLOBALCORP_BRANCH:-main}"
+        "https://git.harness.io/8mh-FIIHQUapLuB6K0Cd-w/globalcorp/default/globalcorp-$$r.git" "/work/globalcorp-$$r" || exit 1;
+        done && echo "changelogs ready"
+    environment:
+      GLOBALCORP_BRANCH: ${GLOBALCORP_BRANCH:-main}
+    volumes:
+      - changelogs:/work
+
+  schema-finance:
+    depends_on:
+      globalcorp-mysql: { condition: service_healthy }
+      changelogs: { condition: service_completed_successfully }
+    working_dir: /work/globalcorp-finance
+    volumes: !override
+      - changelogs:/work:ro
+
+  schema-insurance:
+    depends_on:
+      globalcorp-postgres: { condition: service_healthy }
+      changelogs: { condition: service_completed_successfully }
+    working_dir: /work/globalcorp-insurance
+    volumes: !override
+      - changelogs:/work:ro
+
+  schema-retail:
+    depends_on:
+      globalcorp-postgres: { condition: service_healthy }
+      changelogs: { condition: service_completed_successfully }
+    working_dir: /work/globalcorp-retail
+    volumes: !override
+      - changelogs:/work:ro
+
+  globalcorp-finance:
+    <<: *registry
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-finance:${GLOBALCORP_TAG:-latest}
+
+  globalcorp-insurance:
+    <<: *registry
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-insurance:${GLOBALCORP_TAG:-latest}
+
+  globalcorp-retail:
+    <<: *registry
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-retail:${GLOBALCORP_TAG:-latest}
+
+  globalcorp-heritage:
+    <<: *registry
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-heritage:${GLOBALCORP_TAG:-latest}
+
+volumes:
+  changelogs:

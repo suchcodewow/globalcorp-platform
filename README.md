@@ -16,16 +16,29 @@ machine.
 
 ## Run everything locally (Docker only)
 
-Clone the other repos next to this one (`../globalcorp-heritage`, `../globalcorp-finance`,
-`../globalcorp-insurance`, `../globalcorp-retail`), then:
+Two ways, same result: the UI on http://localhost:8080 (log in with any username), the services on
+8081 (finance), 8082 (insurance) and 8083 (retail), PostgreSQL and MySQL with every schema applied by
+Liquibase. About 1 GiB of RAM once running.
+
+**From source** (clone the other repos next to this one: `../globalcorp-heritage`,
+`../globalcorp-finance`, `../globalcorp-insurance`, `../globalcorp-retail`):
 
 ```bash
-docker compose up --build -d     # ~1 GiB of RAM once running
-open http://localhost:8080        # log in with any username
-docker compose down -v            # remove everything, including data
+docker compose up --build -d
 ```
 
-The services are also on ports 8081 (finance), 8082 (insurance) and 8083 (retail).
+**From the CI images in Harness Artifact Registry** (needs only this repo):
+
+```bash
+docker login pkg.harness.io -u <your Harness email>     # password: a Harness PAT
+docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d
+GLOBALCORP_TAG=<commit-sha> docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d   # a specific build
+```
+
+The CI images are `linux/amd64`; on Apple silicon Docker runs them under emulation, so they start
+more slowly. Building from source gives native images.
+
+Either way, `docker compose down -v` (with the same `-f` files) removes everything, including data.
 
 ## Deploy to Kubernetes (without Harness)
 

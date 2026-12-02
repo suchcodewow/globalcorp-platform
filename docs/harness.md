@@ -12,7 +12,7 @@ Intelligence doesn't apply here.
 
 ## CD: suggested shape
 
-One **environment** (for example `globalcorp-demo`) with one **infrastructure definition** that
+One environment (for example `globalcorp-demo`) with one infrastructure definition that
 points at the `globalcorp` namespace. Then:
 
 | Harness service | Chart | Notes |
@@ -29,7 +29,7 @@ put those in a pipeline step that runs on the delegate.
 
 ## Database DevOps
 
-With Harness Database DevOps, **don't install `charts/globalcorp-schemas`**. Instead create one
+With Harness Database DevOps, don't install `charts/globalcorp-schemas`. Create one
 database schema per service, each pointing at its repo and `db/changelog/changelog.yaml`, and
 one database instance per schema:
 
@@ -42,7 +42,7 @@ one database instance per schema:
 Apply each schema in the deploy pipeline before rolling out its service. Each service's readiness
 probe returns 503 until its schema is applied, so a rollout started early just waits.
 
-**Changeset file names.** Liquibase identifies a changeset by id, author and file path. The
+Changeset file names: Liquibase identifies a changeset by id, author and file path. The
 schemas chart and this repo's docker-compose run Liquibase from the repo root, so paths are
 recorded as `db/changelog/changes/...`. If Harness records a different path, don't mix the two
 on one database: pick one tool per database, or start from an empty database.

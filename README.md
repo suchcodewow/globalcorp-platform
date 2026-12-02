@@ -40,6 +40,25 @@ more slowly. Building from source gives native images.
 
 Either way, `docker compose down -v` (with the same `-f` files) removes everything, including data.
 
+## Day-to-day development scripts
+
+Wrappers around Docker Compose for the common scenarios (all in `scripts/`, run from anywhere):
+
+| Script | Scenario |
+|---|---|
+| `up.sh` | Everything in Docker. Builds only images that don't exist yet; `--build` rebuilds them all. |
+| `up-backends.sh` | Only the services and databases in Docker (finance :8081, insurance :8082, retail :8083). Stops the containerized UI to free port 8080. `--build` rebuilds the images. |
+| `ui-local.sh` | Runs the UI from `../globalcorp-heritage` with Maven against the Docker services and databases. `--skip-backends` if they're already up; `--stub` for no Docker at all. |
+| `rebuild.sh [service...]` | Applies new database changesets, then rebuilds and restarts the named services (`finance`, `insurance`, `retail`, `heritage`, or `all`). Data is kept. |
+| `down.sh` | Stops the containers and keeps the data. `--wipe` also deletes the database volumes. |
+
+The usual fast loop is `up-backends.sh` once, then `ui-local.sh`; edit templates and CSS, run
+`./mvnw -q process-resources` in the heritage repo, and refresh. After changing a backend, run
+`rebuild.sh retail` (or whichever service). Rebuilding needs to pull base images; if a build fails with
+`x509: certificate signed by unknown authority` (a corporate TLS proxy such as Zscaler), add that proxy's root
+CA to Docker Desktop's trusted certificates, or skip the rebuild for services you haven't changed. Don't `rebuild.sh heritage` while the local UI is running,
+because the container takes port 8080 back.
+
 ## Deploy to Kubernetes (without Harness)
 
 Needs `kubectl`, `helm` and `git`. Images come from the project's private Harness Artifact Registry, so
@@ -77,7 +96,7 @@ update's extra pod and a schema job.
 
 Every pod, databases included, runs as a numeric non-root user with all capabilities dropped,
 no privilege escalation and the RuntimeDefault seccomp profile. The namespace enforces the
-**restricted** Pod Security Standard, so anything that doesn't is rejected. Root filesystems are
+restricted Pod Security Standard, so anything that doesn't comply is rejected. Root filesystems are
 read-only except in the Liquibase container, which installs the MySQL driver at start-up.
 
 NetworkPolicies allow traffic only from inside the namespace, except to the UI.
@@ -92,4 +111,4 @@ scripts/validate.sh    # helm lint + template for every chart, then kubeconform 
 
 - PostgreSQL creates the per-service databases only when its volume is empty. To add a database
   later, create it by hand or recreate the volume.
-- Schemas belong to each service's Liquibase changelog, never to these charts.
+- Each service's Liquibase changelog owns its schema. These charts don't define any.

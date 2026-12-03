@@ -27,15 +27,14 @@ Liquibase. About 1 GiB of RAM once running.
 docker compose up --build -d
 ```
 
-**From the CI images in Harness Artifact Registry** (needs only this repo):
+**From the images in Harness Artifact Registry** (needs only this repo; the registry is public):
 
 ```bash
-docker login pkg.harness.io -u <your Harness email>     # password: a Harness PAT
 docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d
-GLOBALCORP_TAG=<commit-sha> docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d   # a specific build
+GLOBALCORP_TAG=<run number> docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d   # a specific build
 ```
 
-The CI images are `linux/amd64`; on Apple silicon Docker runs them under emulation, so they start
+The images are `linux/amd64`; on Apple silicon Docker runs them under emulation, so they start
 more slowly. Building from source gives native images.
 
 Either way, `docker compose down -v` (with the same `-f` files) removes everything, including data.

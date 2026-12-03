@@ -9,7 +9,7 @@ KUBECONFORM_IMAGE="${KUBECONFORM_IMAGE:-ghcr.io/yannh/kubeconform:v0.8.0}"
 OUT="$ROOT/build/rendered"
 rm -rf "$OUT" && mkdir -p "$OUT"
 
-# Mount this repo plus any sibling service charts (in CI the repo is /harness and has no siblings).
+# Mount this repo plus any sibling service charts (in the Build pipeline the repo is /harness and has no siblings).
 MOUNTS=(-v "$ROOT:$ROOT")
 for svc in heritage finance insurance retail; do
   d="$SRC/globalcorp-$svc/chart/$svc"

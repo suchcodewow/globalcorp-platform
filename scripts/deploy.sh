@@ -6,9 +6,9 @@
 #
 # Service charts come from the sibling repos (../globalcorp-*) when present, otherwise from a
 # shallow clone of the Harness Code repo. Images come from the project's Harness Artifact Registry
-# (pkg.harness.io/.../globalcorp-images/<service>:${IMAGE_TAG:-latest}), which the CI pipelines publish.
-# The registry is private: set HAR_USERNAME (your Harness email) and HAR_TOKEN (a Harness PAT) and the
-# script creates the "globalcorp-har" pull secret.
+# (pkg.harness.io/.../default-globalcorp/<service>:${IMAGE_TAG:-latest}), which the Build pipelines publish.
+# That registry is public. For a private one, set HAR_USERNAME (your Harness email) and HAR_TOKEN
+# (a Harness PAT) and the script creates the "globalcorp-har" pull secret.
 set -euo pipefail
 
 MODE="${MODE:-db}"

@@ -1,11 +1,11 @@
-# Run the whole estate from the images CI pushed to Harness Artifact Registry, instead of building
-# from the sibling repos. Needs only this repo: the database changelogs are cloned from Harness Code.
+# Run the whole estate from the images the Build pipelines pushed to Harness Artifact Registry, instead of
+# building from the sibling repos. Needs only this repo: the database changelogs are cloned from Harness Code.
+# The default registry (globalcorp/default's default-globalcorp) is public, so no docker login is needed.
 #
-#   docker login pkg.harness.io -u <your Harness email>      # password: a Harness PAT
 #   docker compose -f docker-compose.yml -f docker-compose.registry.yml up -d
 #
-# GLOBALCORP_TAG picks the image tag (default latest; CI also tags by run number and commit).
-# The CI images are linux/amd64; on Apple silicon they run under emulation (slower to start).
+# GLOBALCORP_TAG picks the image tag (default latest; Build pipelines also tag by run number).
+# The images are linux/amd64; on Apple silicon they run under emulation (slower to start).
 
 x-registry-image: &registry
   build: !reset null
@@ -55,19 +55,19 @@ services:
 
   globalcorp-finance:
     <<: *registry
-    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-finance:${GLOBALCORP_TAG:-latest}
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/default-globalcorp}/globalcorp-finance:${GLOBALCORP_TAG:-latest}
 
   globalcorp-insurance:
     <<: *registry
-    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-insurance:${GLOBALCORP_TAG:-latest}
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/default-globalcorp}/globalcorp-insurance:${GLOBALCORP_TAG:-latest}
 
   globalcorp-retail:
     <<: *registry
-    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-retail:${GLOBALCORP_TAG:-latest}
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/default-globalcorp}/globalcorp-retail:${GLOBALCORP_TAG:-latest}
 
   globalcorp-heritage:
     <<: *registry
-    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images}/globalcorp-heritage:${GLOBALCORP_TAG:-latest}
+    image: ${GLOBALCORP_REGISTRY:-pkg.harness.io/8mh-fiihquaplub6k0cd-w/default-globalcorp}/globalcorp-heritage:${GLOBALCORP_TAG:-latest}
 
 volumes:
   changelogs:

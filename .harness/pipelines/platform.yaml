@@ -1,0 +1,32 @@
+pipeline:
+  id: globalcorp_platform
+  name: globalcorp-platform
+  description: Lint, render and schema-check every Globalcorp chart.
+  tags:
+    app: globalcorp
+    component: platform
+  inputs:
+    branch:
+      type: string
+      default: main
+      description: Branch to validate.
+  clone:
+    repo: globalcorp-platform
+    ref:
+      type: branch
+      name: ${{inputs.branch}}
+  stages:
+    # There are no unit tests here, so Test Intelligence doesn't apply. The script runs helm and
+    # kubeconform in Docker on the build VM.
+    - id: build
+      name: Build
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      steps:
+        - id: validate
+          name: Lint Render and Validate Charts
+          run:
+            shell: bash
+            script: scripts/validate.sh

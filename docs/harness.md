@@ -16,14 +16,25 @@ Each repo carries its own v1 pipeline in `.harness/pipelines/`:
 | `globalcorp-retail` | `globalcorp-retail/.harness/pipelines/retail.yaml` | Build, Deploy |
 | `globalcorp-platform` | `.harness/pipelines/platform.yaml` | Build (lint, render and schema-check every chart) |
 
-**Build** runs on Harness Cloud: tests (Test Intelligence plus integration tests), then
-`buildAndPushToHAR` pushes the image to `<project>-globalcorp`, then the chart is packaged with that
-image written into `values.yaml` (`image.ref`) and pushed to `<project>-globalcorp-charts` as
-version `1.0.<run number>`.
+**Build** runs on Harness Cloud, in this order:
 
-**Deploy** is a Kubernetes rolling deploy (`k8sRollingDeployStep`, with `k8sRollingRollbackStep` on
-failure). It installs the chart version this run built. The stage runs as a pod in the delegate's
+1. Secret scan (Gitleaks, fails on `medium`) and code scan (Semgrep, fails on `critical`).
+2. Tests: Test Intelligence for the unit tests, plus the integration tests against a real database.
+3. `buildAndPushToHAR` pushes the image to `<project>-globalcorp`, tagged with the run number and `latest`.
+4. Image scan (Aqua Trivy, fails on a `critical` that has a fix: `--ignore-unfixed`).
+5. SLSA provenance, a Cosign signature (Harness keyless) and an SBOM (Syft, attested), all on the
+   image's digest.
+6. The chart is packaged with the image written into `values.yaml` (`image.ref`) and pushed to
+   `<project>-globalcorp-charts` as version `1.0.<run number>`.
+
+**Deploy** verifies the image's signature, waits for a manual approval (`_project_all_users`), then
+does a Kubernetes rolling deploy (`k8sRollingDeployStep`) and a smoke test from inside the cluster.
+Any failure rolls back (`k8sRollingRollbackStep`). The stage runs as a pod in the delegate's
 namespace (`deploy_runner_namespace`), so no step needs the delegate host's tools.
+
+Retail's pipeline is the one maintained by hand. The other three share everything from the image
+step on, and differ only in their tests. The workshop's lab guides (`labs/`) are cut from retail's
+pipeline too.
 
 `<project>` is always the project identifier in lower case with `_` turned into `-`
 (`<+project.identifier.toLowerCase().replace("_", "-")>`). Attendee `jauntybadger` gets registries
@@ -94,6 +105,19 @@ These are the limits of v1 deploys in this account (December 2026) that shaped t
   deploy falls back to `default`. Step inputs accept the same expression, so the pipelines set the namespace there.
 - The Delegate 3.x image has no `git` and no Docker socket. That rules out charts from Harness Code and
   the delegate runtime, so the Deploy stage uses the Kubernetes runtime.
+
+The security and supply-chain steps added a few more:
+
+- A Harness Artifact Registry reference (`registry/image:tag`) holding two expressions isn't resolved
+  by the SBOM, provenance, signing and verification templates, though one expression is. The Build
+  stage computes it once in **Record Image Reference** and the others read
+  `<+pipeline.stages.build.steps.image_ref.output.outputVariables.IMAGE>`.
+- Those templates need `provider: har` with `source: artifact-registry`.
+- The SBOM step publishes an output named `type`, which later steps in the stage inherit as an
+  environment variable, and the provenance and signing plugins read it as their registry type. So
+  SBOM runs after them.
+- OSV-Scanner finds nothing to scan in a Gradle project without a lockfile, so retail has no
+  separate dependency scan. The image scan covers the libraries inside the image.
 
 If these change, the natural next step is an artifact source on each service and a chart read
 straight from the repo.

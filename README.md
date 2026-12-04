@@ -10,9 +10,10 @@ machine.
 | `charts/globalcorp-postgres` | PostgreSQL 17: one database and login each for insurance and retail |
 | `charts/globalcorp-mysql` | MySQL 8.4 LTS for finance |
 | `charts/globalcorp-schemas` | Liquibase jobs that apply each service's changelog from its repo (the no-Harness path) |
-| `scripts/` | `create-secrets.sh`, `deploy.sh`, `teardown.sh`, `validate.sh` |
+| `scripts/` | `create-secrets.sh`, `deploy.sh`, `teardown.sh`, `validate.sh`, `harness-bootstrap.sh`, `build-labs.py` |
 | `docker-compose.yml` | The whole estate locally, built from the sibling repos |
-| `.harness/` | CI pipeline for this repo; see [docs/harness.md](docs/harness.md) for CD and DB DevOps |
+| `labs/` | Workshop lab guides, "Securely build and deploy with Harness"; see [labs/README.md](labs/README.md) |
+| `.harness/` | This repo's Build pipeline; see [docs/harness.md](docs/harness.md) for every pipeline, deploys and Database DevOps |
 
 ## Run everything locally (Docker only)
 

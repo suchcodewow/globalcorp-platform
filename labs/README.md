@@ -27,6 +27,13 @@ Edit `labs/src/`, never `labs/*.md`, then render:
 python3 scripts/build-labs.py
 ```
 
+Then upload to the orchestrator, where the workshop is **Globalcorp Full Build out**
+(`/labs/globalcorp-full-build-out`). A later run updates the same guides in place:
+
+```bash
+WO_TOKEN=<orchestrator API token> python3 scripts/publish-labs.py
+```
+
 Labs 3 to 7 embed a full pipeline each. They are cut from the finished pipeline,
 `globalcorp-retail/.harness/pipelines/retail.yaml` (lab 7 is that file, unchanged), so change the
 pipeline there and re-render. The other three services' pipelines are generated the same way, from
